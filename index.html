@@ -333,32 +333,13 @@
                 }
             }
 
-            /* Panduan area input: biru transparan hanya pada tampilan layar. */
-            #sheet:not(.exporting) .field,
-            #sheet:not(.exporting) .person,
-            #sheet:not(.exporting) .sign {
-                background: rgba(37, 99, 235, .13) !important;
-                box-shadow: inset 0 0 0 1px rgba(37, 99, 235, .22);
+            .editing .field,.editing .person,.editing .sign {
+                outline: 1px dashed #0d9488!important;
+                background: #ccfbf144!important
             }
-            #sheet:not(.exporting) .hot {
-                fill: rgba(37, 99, 235, .16);
-                stroke: rgba(37, 99, 235, .18);
-            }
-            #sheet:not(.exporting) .resultbox {
-                background: rgba(37, 99, 235, .13) !important;
-                outline: 1px solid rgba(37, 99, 235, .22);
-            }
-            .editing .field,.editing .person,.editing .sign,.editing .resultbox {
-                outline: 1px dashed #2563eb !important;
-                background: rgba(37, 99, 235, .20) !important;
-            }
-            .editing svg#marks { pointer-events: auto!important }
-            #sheet.exporting .field,#sheet.exporting .person,#sheet.exporting .sign,
-            #sheet.exporting .resultbox { background: transparent !important; box-shadow:none !important; outline:0 !important; }
-            #sheet.exporting .hot { fill: transparent !important; stroke: transparent !important; }
-            @media print {
-                #sheet .field,#sheet .person,#sheet .sign,#sheet .resultbox { background:transparent!important;box-shadow:none!important;outline:0!important; }
-                #sheet .hot { fill:transparent!important;stroke:transparent!important; }
+
+            .editing svg#marks {
+                pointer-events: auto!important
             }
 
             .custom-field {
@@ -542,7 +523,86 @@
                 .mark { font-size: 22px !important; }
             }
 
-        </style>
+        
+            /* PASS/FAIL: setiap baris (kotak + tulisan) dapat digeser sebagai satu unit. */
+            .result-row {
+                position: absolute;
+                left: 22.4%;
+                width: 75%;
+                height: 2.1%;
+                display: flex;
+                align-items: center;
+                gap: 0.65%;
+                box-sizing: border-box;
+                padding: 0 0.15%;
+                background: #fff;
+                z-index: 12;
+                cursor: move;
+                touch-action: none;
+                overflow: visible;
+            }
+            .pass-row { top: 67.4%; }
+            .fail-row { top: 70.25%; }
+            .result-row .resultbox {
+                position: relative;
+                left: auto;
+                top: auto;
+                width: 3.2%;
+                height: 72%;
+                min-width: 18px;
+                box-sizing: border-box;
+                flex: 0 0 3.2%;
+                border: 1.5px solid #222;
+                background: #fff;
+                cursor: move;
+            }
+            .result-row .resultmark {
+                position: absolute !important;
+                inset: 0 !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                font-size: clamp(12px, 1.7vw, 20px) !important;
+                line-height: 1 !important;
+                pointer-events: none;
+            }
+            .result-label {
+                display: inline-block;
+                min-width: 0;
+                color: #111;
+                font-family: Georgia, "Times New Roman", serif;
+                font-size: clamp(10px, 1.55vw, 18px);
+                line-height: 1.05;
+                white-space: nowrap;
+                background: transparent;
+                outline: none;
+                cursor: move;
+            }
+            .pass-row .result-label { font-style: italic; font-weight: 600; }
+            .fail-row .result-label { font-style: normal; }
+            .editing .result-row {
+                background: rgba(59, 130, 246, 0.12) !important;
+                outline: 1px dashed #2563eb !important;
+            }
+            .editing .result-label[contenteditable="true"] {
+                cursor: text;
+                background: rgba(59, 130, 246, 0.10);
+                outline: 1px dashed #2563eb;
+                user-select: text;
+                -webkit-user-select: text;
+            }
+            @media print {
+                .result-row {
+                    background: #fff !important;
+                    outline: none !important;
+                    box-shadow: none !important;
+                }
+                .result-label {
+                    background: transparent !important;
+                    outline: none !important;
+                }
+            }
+</style>
     </head>
     <body>
 
@@ -580,22 +640,26 @@
                 <input class="person p2" id="person2" aria-label="Nama personel dua" style="left: 11.1111%; top: 88.9639%; width: 35%; height: 1.99774%; cursor: move;" readonly="">
                 <canvas class="sign s1" id="sign1" width="180" height="57" style="left: 73.2778%; top: 79.9059%; width: 20%; height: 4.49891%; cursor: move;"></canvas>
                 <canvas class="sign s2" id="sign2" width="180" height="57" style="left: 73.2778%; top: 86.5708%; width: 20%; height: 4.49891%; cursor: move;"></canvas>
-                <div class="resultbox passbox" onclick="setResult('PASS')" style="cursor: move; pointer-events: auto; touch-action: none;">
-                    <span class="resultmark" id="passmark" style="color: rgb(19, 128, 61);"></span>
+                <div class="result-row pass-row" id="passRow" aria-label="Baris hasil PASS">
+                    <div class="resultbox passbox" onclick="setResult('PASS')" aria-label="Pilih PASS">
+                        <span class="resultmark" id="passmark" style="color: rgb(19, 128, 61);"></span>
+                    </div>
+                    <span class="result-label" id="passLabel">PASS</span>
                 </div>
-                <div class="resultbox failbox" onclick="setResult('FAIL')" style="cursor: move; pointer-events: auto; touch-action: none;">
-                    <span class="resultmark" id="failmark" style="color: rgb(193, 18, 31);">✓</span>
+                <div class="result-row fail-row" id="failRow" aria-label="Baris hasil FAIL">
+                    <div class="resultbox failbox" onclick="setResult('FAIL')" aria-label="Pilih FAIL">
+                        <span class="resultmark" id="failmark" style="color: rgb(193, 18, 31);">✓</span>
+                    </div>
+                    <span class="result-label" id="failLabel">FAIL*) : Tidak dioperasikan dan hubungi personel faskampen.</span>
                 </div>
                 <svg id="marks" viewBox="0 0 1191 1684" preserveAspectRatio="none" style="pointer-events: auto;"><g><rect x="362" y="446" width="44" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 2a bawah-2a" data-area-id="bawah-2a"></rect></g><g><rect x="542" y="444" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 bawah-3-1" data-area-id="bawah-3-1"></rect></g><g><rect x="590" y="447" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 bawah-3-2" data-area-id="bawah-3-2"></rect></g><g><rect x="648" y="447" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 bawah-3-3" data-area-id="bawah-3-3"></rect></g><g><rect x="706" y="447" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 bawah-3-4" data-area-id="bawah-3-4"></rect></g><g><rect x="764" y="447" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 bawah-3-5" data-area-id="bawah-3-5"></rect></g><g><rect x="819" y="444" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 bawah-3-6" data-area-id="bawah-3-6"></rect></g><g><rect x="872" y="447" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 bawah-3-7" data-area-id="bawah-3-7"></rect></g><g><rect x="931" y="444" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 bawah-3-8" data-area-id="bawah-3-8"></rect></g><g><rect x="984" y="446" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 bawah-3-9" data-area-id="bawah-3-9"></rect></g><g><rect x="227" y="565" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1a bawah-1a-1" data-area-id="bawah-1a-1"></rect></g><g><rect x="227" y="598" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1a bawah-1a-2" data-area-id="bawah-1a-2"></rect></g><g><rect x="224" y="635" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1a bawah-1a-3" data-area-id="bawah-1a-3"></rect></g><g><rect x="225" y="662" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1a bawah-1a-4" data-area-id="bawah-1a-4"></rect></g><g><rect x="308" y="562" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-1" data-area-id="bawah-1b-1"></rect></g><g><rect x="305" y="599" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-2" data-area-id="bawah-1b-2"></rect></g><g><rect x="305" y="632" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-3" data-area-id="bawah-1b-3"></rect></g><g><rect x="305" y="661" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-4" data-area-id="bawah-1b-4"></rect></g><g><rect x="378" y="562" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-5" data-area-id="bawah-1b-5"></rect></g><g><rect x="379" y="598" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-6" data-area-id="bawah-1b-6"></rect></g><g><rect x="379" y="631" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-7" data-area-id="bawah-1b-7"></rect></g><g><rect x="379" y="663" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-8" data-area-id="bawah-1b-8"></rect></g><g><rect x="458" y="563" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-9" data-area-id="bawah-1b-9"></rect></g><g><rect x="456" y="598" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-10" data-area-id="bawah-1b-10"></rect></g><g><rect x="455" y="631" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-11" data-area-id="bawah-1b-11"></rect></g><g><rect x="456" y="659" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b bawah-1b-12" data-area-id="bawah-1b-12"></rect></g><g><rect x="502" y="520" width="38" height="32" rx="3" class="hot" tabindex="0" aria-label="TEST 2b bawah-2b" data-area-id="bawah-2b"></rect></g><g><rect x="618" y="556" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 bawah-4-1" data-area-id="bawah-4-1"></rect></g><g><rect x="752" y="565" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 bawah-4-2" data-area-id="bawah-4-2"></rect><text x="779" y="589" class="mark" fill="#13803d">✓</text></g><g><rect x="682" y="611" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 bawah-4-3" data-area-id="bawah-4-3"></rect></g><g><rect x="823" y="611" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 bawah-4-4" data-area-id="bawah-4-4"></rect></g><g><rect x="618" y="666" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 bawah-4-5" data-area-id="bawah-4-5"></rect></g><g><rect x="755" y="644" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 bawah-4-6" data-area-id="bawah-4-6"></rect></g><g><rect x="962" y="550" width="58" height="56" rx="3" class="hot" tabindex="0" aria-label="TEST 5 bawah-5-1" data-area-id="bawah-5-1"></rect></g><g><rect x="964" y="595" width="58" height="56" rx="3" class="hot" tabindex="0" aria-label="TEST 5 bawah-5-2" data-area-id="bawah-5-2"></rect></g><g><rect x="362" y="815" width="44" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 2a samping-2a" data-area-id="samping-2a"></rect></g><g><rect x="537" y="816" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 samping-3-1" data-area-id="samping-3-1"></rect></g><g><rect x="590" y="816" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 samping-3-2" data-area-id="samping-3-2"></rect></g><g><rect x="648" y="816" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 samping-3-3" data-area-id="samping-3-3"></rect></g><g><rect x="706" y="816" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 samping-3-4" data-area-id="samping-3-4"></rect></g><g><rect x="764" y="816" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 samping-3-5" data-area-id="samping-3-5"></rect></g><g><rect x="818" y="816" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 samping-3-6" data-area-id="samping-3-6"></rect></g><g><rect x="872" y="816" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 samping-3-7" data-area-id="samping-3-7"></rect></g><g><rect x="930" y="815" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 samping-3-8" data-area-id="samping-3-8"></rect></g><g><rect x="984" y="812" width="42" height="36" rx="3" class="hot" tabindex="0" aria-label="TEST 3 samping-3-9" data-area-id="samping-3-9"></rect></g><g><rect x="225" y="931" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1a samping-1a-1" data-area-id="samping-1a-1"></rect></g><g><rect x="227" y="964" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1a samping-1a-2" data-area-id="samping-1a-2"></rect></g><g><rect x="227" y="997" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1a samping-1a-3" data-area-id="samping-1a-3"></rect></g><g><rect x="227" y="1030" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1a samping-1a-4" data-area-id="samping-1a-4"></rect></g><g><rect x="306" y="931" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-1" data-area-id="samping-1b-1"></rect></g><g><rect x="305" y="967" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-2" data-area-id="samping-1b-2"></rect></g><g><rect x="305" y="997" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-3" data-area-id="samping-1b-3"></rect></g><g><rect x="305" y="1031" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-4" data-area-id="samping-1b-4"></rect></g><g><rect x="379" y="931" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-5" data-area-id="samping-1b-5"></rect></g><g><rect x="380" y="968" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-6" data-area-id="samping-1b-6"></rect></g><g><rect x="379" y="1000" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-7" data-area-id="samping-1b-7"></rect></g><g><rect x="379" y="1028" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-8" data-area-id="samping-1b-8"></rect></g><g><rect x="456" y="935" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-9" data-area-id="samping-1b-9"></rect></g><g><rect x="455" y="965" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-10" data-area-id="samping-1b-10"></rect></g><g><rect x="455" y="997" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-11" data-area-id="samping-1b-11"></rect></g><g><rect x="455" y="1030" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="TEST 1b samping-1b-12" data-area-id="samping-1b-12"></rect></g><g><rect x="502" y="889" width="38" height="32" rx="3" class="hot" tabindex="0" aria-label="TEST 2b samping-2b" data-area-id="samping-2b"></rect></g><g><rect x="618" y="925" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 samping-4-1" data-area-id="samping-4-1"></rect></g><g><rect x="752" y="925" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 samping-4-2" data-area-id="samping-4-2"></rect></g><g><rect x="682" y="973" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 samping-4-3" data-area-id="samping-4-3"></rect></g><g><rect x="818" y="975" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 samping-4-4" data-area-id="samping-4-4"></rect></g><g><rect x="618" y="1035" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 samping-4-5" data-area-id="samping-4-5"></rect></g><g><rect x="753" y="1016" width="54" height="48" rx="3" class="hot" tabindex="0" aria-label="TEST 4 samping-4-6" data-area-id="samping-4-6"></rect></g><g><rect x="961" y="916" width="58" height="56" rx="3" class="hot" tabindex="0" aria-label="TEST 5 samping-5-1" data-area-id="samping-5-1"></rect></g><g><rect x="964" y="964" width="58" height="56" rx="3" class="hot" tabindex="0" aria-label="TEST 5 samping-5-2" data-area-id="samping-5-2"></rect></g><g><rect x="971" y="646" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="CEKLIS BARU customCheck1795869445826" data-area-id="customCheck1795869445826"></rect></g><g><rect x="971" y="1011" width="42" height="38" rx="3" class="hot" tabindex="0" aria-label="CEKLIS BARU customCheck1795869482116" data-area-id="customCheck1795869482116"></rect></g></svg>
             </div>
         </div>
         <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
         <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" referrerpolicy="no-referrer"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" referrerpolicy="no-referrer"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
         <script>
-            // QHSE HYBRID: Firebase Authentication + Google Apps Script + Sheets/Drive.
-            const QHSE_API_URL = 'https://script.google.com/macros/s/AKfycbwrDSCPRGmK3OlAor1COXr9cgRwCqRTFBsYETikDGNzjXZWholSVNav5bIdyzAxJi7qdw/exec';
+            // Firebase initialization: Spark plan, Firestore-only file/signature storage.
             const firebaseConfig = {
                 apiKey: "AIzaSyA1bLIO50TT-WyCtZSLKUS8cRt0HuxFyTE",
                 authDomain: "qhse-licensed.firebaseapp.com",
@@ -607,52 +671,15 @@
             };
             if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
             const qhseAuth = firebase.auth();
+            const qhseDb = firebase.firestore();
             let QHSE_AUTH_USER = null;
             let QHSE_USER_PROFILE = null;
             let qhseCurrentInspectionId = null;
-            let qhseCurrentInspectionLocked = false;
+            // Diisi setelah tombol EDIT dibuat; akses edit mengikuti sesi Firebase Admin.
             let qhseUpdateEditAccess = function () {};
             qhseAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(console.error);
 
-            async function qhseApi(action, extra = {}) {
-                const user = qhseAuth.currentUser;
-                if (action !== 'ping' && !user) throw new Error('Sesi login berakhir. Silakan login kembali.');
-                const token = user ? await user.getIdToken(true) : '';
-                const response = await fetch(QHSE_API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action, token, ...extra })
-                });
-                if (!response.ok) throw new Error('API QHSE merespons HTTP ' + response.status);
-                const result = await response.json();
-                if (!result || result.success !== true) throw new Error(result?.message || 'Permintaan API gagal.');
-                return result;
-            }
-
-            async function qhseLoadProfile(user) {
-                const result = await qhseApi('getProfile');
-                const profile = result.user;
-                if (!profile || profile.active !== true) throw new Error('Akun tidak aktif atau belum terdaftar di Google Sheets.');
-                QHSE_AUTH_USER = user;
-                QHSE_USER_PROFILE = profile;
-                qhseUpdateEditAccess();
-                window.QHSE_LOGIN_PROFILE = {
-                    nama: profile.nama || user.email,
-                    nik: profile.nik || '', instansi: profile.instansi || '',
-                    level: profile.level || '', email: user.email,
-                    role: profile.role || 'personel'
-                };
-                const signer = document.getElementById('person1');
-                if (signer) { signer.value = window.QHSE_LOGIN_PROFILE.nama; signer.readOnly = true; }
-                document.body.classList.add('logged-in');
-                // Ambil layout terpusat dari Google Sheets agar posisi sama di semua browser/perangkat.
-                if (typeof window.QHSE_LOAD_SHARED_LAYOUT === 'function') {
-                    try { await window.QHSE_LOAD_SHARED_LAYOUT(); }
-                    catch (layoutError) { console.warn('Layout bersama belum dapat dimuat:', layoutError); }
-                }
-                render();
-            }
-
+            // Firebase Authentication menggantikan daftar akun localStorage.
             document.getElementById('loginForm').addEventListener('submit', async function (event) {
                 event.preventDefault();
                 const errorBox = document.getElementById('loginError');
@@ -661,31 +688,76 @@
                 errorBox.style.display = 'none';
                 try {
                     const credential = await qhseAuth.signInWithEmailAndPassword(email, password);
-                    await qhseLoadProfile(credential.user);
+                    const profileSnap = await qhseDb.collection('users').doc(credential.user.uid).get();
+                    if (!profileSnap.exists) {
+                        await qhseAuth.signOut();
+                        throw new Error('Profil pengguna belum terdaftar di Firestore. Hubungi Admin.');
+                    }
+                    const profile = profileSnap.data();
+                    if (profile.active !== true) {
+                        await qhseAuth.signOut();
+                        throw new Error('Akun dinonaktifkan. Hubungi Admin.');
+                    }
+                    QHSE_AUTH_USER = credential.user;
+                    QHSE_USER_PROFILE = profile;
+                    qhseUpdateEditAccess();
+                    window.QHSE_LOGIN_PROFILE = {
+                        nama: profile.nama || (profile.role === 'admin' ? 'Admin' : email),
+                        nik: profile.nik || '',
+                        instansi: profile.instansi || '',
+                        level: profile.level || '',
+                        email,
+                        role: profile.role || 'personel'
+                    };
+                    // Nama personel pertama otomatis mengikuti nama profil Firebase.
+                    const firstSignerName = document.getElementById('person1');
+                    if (firstSignerName) {
+                        firstSignerName.value = window.QHSE_LOGIN_PROFILE.nama;
+                        firstSignerName.readOnly = true;
+                    }
+                    document.body.classList.add('logged-in');
+                    render();
                 } catch (error) {
-                    console.error('Login QHSE gagal:', error);
-                    try { await qhseAuth.signOut(); } catch (_) {}
-                    errorBox.textContent = error.code === 'auth/invalid-credential' ? 'Email atau password salah.' : (error.message || 'Login gagal.');
+                    console.error('Login Firebase gagal:', error);
+                    errorBox.textContent = error.code === 'auth/invalid-credential'
+                        ? 'Email atau password salah.'
+                        : (error.message || 'Login gagal. Periksa koneksi dan akun Firebase.');
                     errorBox.style.display = 'block';
                 }
             });
 
             qhseAuth.onAuthStateChanged(async user => {
-                if (!user) {
-                    QHSE_AUTH_USER = null; QHSE_USER_PROFILE = null;
+                if (!user) return;
+                try {
+                    const snap = await qhseDb.collection('users').doc(user.uid).get();
+                    if (!snap.exists || snap.data().active !== true) {
+                        await qhseAuth.signOut();
+                        QHSE_AUTH_USER = null;
+                        QHSE_USER_PROFILE = null;
+                        qhseUpdateEditAccess();
+                        document.body.classList.remove('logged-in');
+                        return;
+                    }
+                    QHSE_AUTH_USER = user;
+                    QHSE_USER_PROFILE = snap.data();
                     qhseUpdateEditAccess();
-                    document.body.classList.remove('logged-in');
-                    return;
-                }
-                try { await qhseLoadProfile(user); }
-                catch (e) {
-                    console.error('Gagal memuat profil dari Google Sheets:', e);
-                    QHSE_AUTH_USER = null; QHSE_USER_PROFILE = null;
-                    qhseUpdateEditAccess();
-                    document.body.classList.remove('logged-in');
-                    await qhseAuth.signOut();
-                    const errorBox = document.getElementById('loginError');
-                    if (errorBox) { errorBox.textContent = e.message; errorBox.style.display = 'block'; }
+                    window.QHSE_LOGIN_PROFILE = {
+                        nama: snap.data().nama || (snap.data().role === 'admin' ? 'Admin' : user.email),
+                        nik: snap.data().nik || '',
+                        instansi: snap.data().instansi || '',
+                        level: snap.data().level || '',
+                        email: user.email,
+                        role: snap.data().role || 'personel'
+                    };
+                    // Nama personel pertama otomatis mengikuti nama profil Firebase.
+                    const firstSignerName = document.getElementById('person1');
+                    if (firstSignerName) {
+                        firstSignerName.value = window.QHSE_LOGIN_PROFILE.nama;
+                        firstSignerName.readOnly = true;
+                    }
+                    document.body.classList.add('logged-in');
+                } catch (e) {
+                    console.error('Gagal memuat profil Firebase:', e);
                 }
             });
 
@@ -1085,11 +1157,8 @@
                 return d
             }
             function saveDraft() {
-                // Data pemeriksaan hanya disimpan melalui tombol SIMPAN KE DATABASE.
-                // Tidak ada draft lokal agar lembar kerja selalu kosong saat aplikasi dibuka kembali.
+                localStorage.setItem('dailyXrayExactPdf', JSON.stringify(data()));
             }
-            // Bersihkan draft lama dari versi sebelumnya tanpa menyentuh layout permanen.
-            try { localStorage.removeItem('dailyXrayExactPdf'); } catch (_) {}
             function resetForm() {
                 if (!confirm('Hapus semua isian dan tanda checklist?'))
                     return;
@@ -1105,9 +1174,6 @@
                 // Hapus draft isian lama, tetapi JANGAN hapus layout/posisi edit.
                 localStorage.removeItem('dailyXrayExactPdf');
                 qhseCurrentInspectionId = null;
-                qhseCurrentInspectionLocked = false;
-                document.querySelectorAll('#sheet input, #sheet textarea').forEach(el => el.readOnly = false);
-                ['sign1','sign2'].forEach(id => { const c=document.getElementById(id); if(c) c.style.pointerEvents=''; });
                 render();
             }
             function load() {
@@ -1171,35 +1237,60 @@
                 });
             });
 
-            // ---------- GOOGLE SHEETS / DRIVE: pemeriksaan, tanda tangan, riwayat ----------
-            async function saveInspectionToGoogleSheets() {
+            // ---------- FIRESTORE: pemeriksaan, tanda tangan, dan riwayat ----------
+            function compressSignatureForFirestore(dataUrl) {
+                return new Promise(resolve => {
+                    if (!dataUrl || dataUrl === 'data:,') return resolve(null);
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxW = 560, maxH = 180;
+                        const scale = Math.min(1, maxW / img.width, maxH / img.height);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(img.width * scale));
+                        canvas.height = Math.max(1, Math.round(img.height * scale));
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.58));
+                    };
+                    img.onerror = () => resolve(null);
+                    img.src = dataUrl;
+                });
+            }
+
+            async function saveInspectionToFirestore() {
                 if (!QHSE_AUTH_USER || !QHSE_USER_PROFILE || QHSE_USER_PROFILE.active !== true) {
-                    alert('Silakan login kembali sebelum menyimpan pemeriksaan.'); return;
+                    alert('Silakan login kembali sebelum menyimpan pemeriksaan.');
+                    return;
                 }
-                if (qhseCurrentInspectionId && QHSE_USER_PROFILE.role !== 'admin') {
-                    alert('Pemeriksaan yang sudah disimpan hanya dapat diedit oleh Admin.'); return;
-                }
-                const button = [...document.querySelectorAll('.toolbar button')].find(b => b.textContent.includes('SIMPAN KE DATABASE'));
+                const button = [...document.querySelectorAll('.toolbar button')].find(b => b.textContent === 'SIMPAN KE DATABASE');
                 if (button) { button.disabled = true; button.textContent = 'MENYIMPAN...'; }
                 try {
                     const formData = data();
-                    const payloadData = {
+                    formData.sign1 = await compressSignatureForFirestore(formData.sign1);
+                    formData.sign2 = await compressSignatureForFirestore(formData.sign2);
+                    const payload = {
                         ...formData,
-                        sign1: formData.sign1 && formData.sign1 !== 'data:,' ? formData.sign1 : '',
-                        sign2: formData.sign2 && formData.sign2 !== 'data:,' ? formData.sign2 : ''
+                        createdBy: QHSE_AUTH_USER.uid,
+                        ownerEmail: QHSE_AUTH_USER.email,
+                        ownerName: QHSE_USER_PROFILE.nama || QHSE_AUTH_USER.email,
+                        ownerNik: QHSE_USER_PROFILE.nik || '',
+                        result: result || '',
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
                     };
-                    const response = await qhseApi('saveInspection', {
-                        id: qhseCurrentInspectionId || '',
-                        data: payloadData
-                    });
-                    qhseCurrentInspectionId = response.id;
-                    qhseCurrentInspectionLocked = true;
+                    if (!qhseCurrentInspectionId) {
+                        payload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+                        const ref = await qhseDb.collection('inspections').add(payload);
+                        qhseCurrentInspectionId = ref.id;
+                    } else {
+                        await qhseDb.collection('inspections').doc(qhseCurrentInspectionId).set(payload, { merge: true });
+                    }
                     localStorage.setItem('dailyXrayExactPdf', JSON.stringify(data()));
-                    alert('Pemeriksaan berhasil disimpan ke Google Sheets dan file tanda tangan dikirim ke Google Drive. ID: ' + response.id);
-                    return response;
+                    alert('Pemeriksaan berhasil disimpan ke database. ID: ' + qhseCurrentInspectionId);
                 } catch (error) {
-                    console.error('QHSE API save error:', error);
-                    alert('Gagal menyimpan: ' + (error.message || 'Periksa koneksi backend.'));
+                    console.error('Firestore save error:', error);
+                    alert('Gagal menyimpan ke database: ' + (error.message || error.code || 'Periksa koneksi dan Security Rules.'));
                 } finally {
                     if (button) { button.disabled = false; button.textContent = 'SIMPAN KE DATABASE'; }
                 }
@@ -1229,110 +1320,75 @@
                 Object.keys(states).forEach(k => delete states[k]);
                 Object.assign(states, d.states || {});
                 setResult(d.result || '');
-                restoreSignatureToCanvas('sign1', d.sign1 || '');
-                restoreSignatureToCanvas('sign2', d.sign2 || '');
+                restoreSignatureToCanvas('sign1', d.sign1);
+                restoreSignatureToCanvas('sign2', d.sign2);
                 qhseCurrentInspectionId = d.id || null;
-                qhseCurrentInspectionLocked = true;
                 render();
-                const canEdit = QHSE_USER_PROFILE && QHSE_USER_PROFILE.role === 'admin' && QHSE_USER_PROFILE.active === true;
-                if (!canEdit) {
-                    enableEditing(false);
-                    document.querySelectorAll('#sheet input, #sheet textarea').forEach(el => el.readOnly = true);
-                    ['sign1','sign2'].forEach(id => { const c=document.getElementById(id); if(c) c.style.pointerEvents='none'; });
-                } else {
-                    document.querySelectorAll('#sheet input, #sheet textarea').forEach(el => el.readOnly = false);
-                    ['sign1','sign2'].forEach(id => { const c=document.getElementById(id); if(c) c.style.pointerEvents=''; });
-                }
-            }
-
-            async function buildInspectionPdfDataUrl() {
-                if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
-                    throw new Error('Pustaka PDF belum termuat. Periksa koneksi internet lalu muat ulang aplikasi.');
-                }
-                const target = document.getElementById('sheet');
-                if (!target) throw new Error('Lembar pemeriksaan tidak ditemukan.');
-                target.classList.add('exporting');
-                let canvas;
-                try {
-                    canvas = await window.html2canvas(target, {
-                        scale: 2, backgroundColor: '#ffffff', useCORS: true,
-                        logging: false, imageTimeout: 20000
-                    });
-                } finally {
-                    target.classList.remove('exporting');
-                }
-                const image = canvas.toDataURL('image/jpeg', 0.84);
-                const PDF = window.jspdf.jsPDF;
-                const pdf = new PDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-                const pageW = pdf.internal.pageSize.getWidth();
-                const pageH = pdf.internal.pageSize.getHeight();
-                const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
-                const w = canvas.width * ratio, h = canvas.height * ratio;
-                pdf.addImage(image, 'JPEG', (pageW-w)/2, (pageH-h)/2, w, h, undefined, 'FAST');
-                return pdf.output('datauristring');
-            }
-
-            async function saveInspectionPdfToDrive() {
-                if (!QHSE_AUTH_USER || !QHSE_USER_PROFILE || QHSE_USER_PROFILE.active !== true) {
-                    alert('Silakan login terlebih dahulu.'); return;
-                }
-                const button = [...document.querySelectorAll('.toolbar button')].find(b => b.textContent.includes('SIMPAN PDF KE DRIVE'));
-                if (button) { button.disabled = true; button.textContent = 'MEMBUAT PDF...'; }
-                try {
-                    // Jika formulir belum memiliki ID database, simpan dahulu sebagai pemeriksaan baru.
-                    if (!qhseCurrentInspectionId) {
-                        const saved = await saveInspectionToGoogleSheets();
-                        if (!saved || !saved.id) throw new Error('Pemeriksaan belum berhasil disimpan. PDF dibatalkan.');
-                    }
-                    const pdfBase64 = await buildInspectionPdfDataUrl();
-                    const result = await qhseApi('savePdf', { id: qhseCurrentInspectionId, pdfBase64 });
-                    alert('PDF berhasil dibuat dan disimpan ke Google Drive. ID file: ' + result.pdfFileId);
-                } catch (error) {
-                    console.error('QHSE PDF error:', error);
-                    alert('Gagal menyimpan PDF: ' + (error.message || error));
-                } finally {
-                    if (button) { button.disabled = false; button.textContent = 'SIMPAN PDF KE DRIVE'; }
-                }
             }
 
             async function showInspectionHistory() {
-                if (!QHSE_AUTH_USER || !QHSE_USER_PROFILE) { alert('Silakan login terlebih dahulu.'); return; }
+                if (!QHSE_AUTH_USER || !QHSE_USER_PROFILE) {
+                    alert('Silakan login terlebih dahulu.');
+                    return;
+                }
                 try {
-                    const response = await qhseApi('listInspections');
-                    const records = response.records || [];
-                    const old = document.getElementById('qhseHistoryModal'); if (old) old.remove();
+                    let query = qhseDb.collection('inspections');
+                    if (QHSE_USER_PROFILE.role !== 'admin') {
+                        query = query.where('createdBy', '==', QHSE_AUTH_USER.uid);
+                    }
+                    const snap = await query.limit(100).get();
+                    const records = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    records.sort((a, b) => {
+                        const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+                        const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+                        return tb - ta;
+                    });
+                    const old = document.getElementById('qhseHistoryModal');
+                    if (old) old.remove();
                     const modal = document.createElement('div');
                     modal.id = 'qhseHistoryModal';
                     modal.style.cssText = 'position:fixed;inset:0;background:#0009;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
                     const panel = document.createElement('section');
                     panel.style.cssText = 'background:#fff;color:#172033;border-radius:14px;padding:18px;width:min(720px,100%);max-height:85vh;overflow:auto';
-                    const heading = document.createElement('h2'); heading.textContent = 'Riwayat Pemeriksaan'; panel.appendChild(heading);
-                    const close = document.createElement('button'); close.textContent = 'Tutup'; close.className = 'secondary'; close.addEventListener('click', () => modal.remove()); panel.appendChild(close);
-                    if (!records.length) { const empty = document.createElement('p'); empty.textContent = 'Belum ada data pemeriksaan di Google Sheets.'; panel.appendChild(empty); }
+                    const heading = document.createElement('h2');
+                    heading.textContent = 'Riwayat Pemeriksaan';
+                    panel.appendChild(heading);
+                    const close = document.createElement('button');
+                    close.textContent = 'Tutup';
+                    close.className = 'secondary';
+                    close.addEventListener('click', () => modal.remove());
+                    panel.appendChild(close);
+                    if (!records.length) {
+                        const empty = document.createElement('p');
+                        empty.textContent = 'Belum ada data pemeriksaan tersimpan.';
+                        panel.appendChild(empty);
+                    }
                     records.forEach(record => {
                         const item = document.createElement('div');
                         item.style.cssText = 'border:1px solid #d7dee8;border-radius:10px;padding:12px;margin-top:10px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap';
                         const info = document.createElement('div');
                         const title = document.createElement('strong');
-                        title.textContent = (record.createdByName || 'Pemeriksaan') + ' — ' + (record.inspectionDate || 'Tanpa tanggal');
-                        const detail = document.createElement('div'); detail.style.cssText = 'font-size:12px;color:#64748b;margin-top:4px';
-                        detail.textContent = 'Hasil: ' + (record.status || '-') + ' | ID: ' + record.id;
+                        title.textContent = (record.ownerName || record.operator || 'Pemeriksaan') + ' — ' + (record.datetime || 'Tanpa tanggal');
+                        const detail = document.createElement('div');
+                        detail.style.cssText = 'font-size:12px;color:#64748b;margin-top:4px';
+                        detail.textContent = 'Hasil: ' + (record.result || '-') + ' | ID: ' + record.id;
                         info.append(title, detail);
-                        const loadBtn = document.createElement('button'); loadBtn.textContent = 'Buka';
-                        loadBtn.addEventListener('click', async () => {
-                            loadBtn.disabled = true; loadBtn.textContent = 'Memuat...';
-                            try {
-                                const full = await qhseApi('getInspection', { id: record.id });
-                                const d = full.data || {};
-                                d.id = record.id;
-                                applyInspectionData(d);
-                                modal.remove();
-                            } catch (e) { alert('Gagal membuka pemeriksaan: ' + e.message); loadBtn.disabled = false; loadBtn.textContent = 'Buka'; }
+                        const loadBtn = document.createElement('button');
+                        loadBtn.textContent = 'Buka';
+                        loadBtn.addEventListener('click', () => {
+                            applyInspectionData(record);
+                            modal.remove();
                         });
-                        item.append(info, loadBtn); panel.appendChild(item);
+                        item.append(info, loadBtn);
+                        panel.appendChild(item);
                     });
-                    modal.appendChild(panel); modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); }); document.body.appendChild(modal);
-                } catch (error) { console.error(error); alert('Gagal memuat riwayat Google Sheets: ' + error.message); }
+                    modal.appendChild(panel);
+                    modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+                    document.body.appendChild(modal);
+                } catch (error) {
+                    console.error(error);
+                    alert('Gagal mengambil riwayat: ' + (error.message || error.code));
+                }
             }
 
             let now = new Date();
@@ -1391,41 +1447,93 @@
                     editMenu.appendChild(b);
                     return b;
                 }
-                // Pengelolaan akun melalui Apps Script + USERS sheet. Firebase tetap untuk Authentication.
+                // Pengelolaan akun berbasis Firebase. Hanya Admin aktif yang dapat mengelola akun.
                 function requireQhseAdmin() {
                     if (!QHSE_AUTH_USER || !QHSE_USER_PROFILE || QHSE_USER_PROFILE.role !== 'admin' || QHSE_USER_PROFILE.active !== true) {
-                        alert('Fitur ini hanya dapat digunakan oleh Admin.'); return false;
+                        alert('Fitur ini hanya dapat digunakan oleh Admin.');
+                        return false;
                     }
                     return true;
                 }
 
                 menuButton('Tambahkan Akun Pengguna', async () => {
                     if (!requireQhseAdmin()) return;
-                    const nama = (prompt('Nama lengkap personel:') || '').trim(); if (!nama) return;
-                    const nik = (prompt('NIK personel:') || '').trim(); if (!nik) return;
+                    const nama = (prompt('Nama lengkap personel:') || '').trim();
+                    if (!nama) return;
+                    const nik = (prompt('NIK personel:') || '').trim();
+                    if (!nik) return;
                     const instansi = (prompt('Instansi (IAS Suport atau Angkasa Pura Indonesia):') || '').trim();
-                    if (!['IAS Suport', 'IAS Support', 'Angkasa Pura Indonesia'].includes(instansi)) { alert('Instansi tidak sesuai pilihan.'); return; }
+                    if (!['IAS Suport', 'Angkasa Pura Indonesia'].includes(instansi)) {
+                        alert('Instansi harus IAS Suport atau Angkasa Pura Indonesia.');
+                        return;
+                    }
                     const level = (prompt('Level (Junior atau Senior):') || '').trim();
-                    if (!['Junior', 'Senior'].includes(level)) { alert('Level harus Junior atau Senior.'); return; }
-                    const email = (prompt('Email untuk login personel:') || '').trim(); if (!email) return;
+                    if (!['Junior', 'Senior'].includes(level)) {
+                        alert('Level harus Junior atau Senior.');
+                        return;
+                    }
+                    const email = (prompt('Email untuk login personel:') || '').trim();
+                    if (!email) return;
                     const password = prompt('Password sementara (minimal 6 karakter):');
-                    if (!password || password.length < 6) { alert('Password minimal 6 karakter.'); return; }
+                    if (!password || password.length < 6) {
+                        alert('Password minimal 6 karakter.');
+                        return;
+                    }
                     try {
-                        const result = await qhseApi('createUser', { user: { nama, nik, instansi, level, email, password, role: 'personel' } });
-                        alert('Akun personel berhasil dibuat. UID: ' + result.uid + '. Berikan email dan password secara aman.');
+                        const duplicate = await qhseDb.collection('users').where('nik', '==', nik).limit(1).get();
+                        if (!duplicate.empty) {
+                            alert('NIK sudah terdaftar.');
+                            return;
+                        }
+                        const secondaryName = 'qhseSecondaryAuth';
+                        const secondaryApp = firebase.apps.find(app => app.name === secondaryName)
+                            || firebase.initializeApp(firebaseConfig, secondaryName);
+                        const secondaryAuth = secondaryApp.auth();
+                        const created = await secondaryAuth.createUserWithEmailAndPassword(email, password);
+                        const newUid = created.user.uid;
+                        await qhseDb.collection('users').doc(newUid).set({
+                            email, nama, nik, instansi, level,
+                            role: 'personel',
+                            active: true,
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            createdBy: QHSE_AUTH_USER.uid
+                        });
+                        await secondaryAuth.signOut();
+                        alert('Akun personel berhasil dibuat. Berikan email dan password sementara kepada pengguna secara aman.');
                         editMenu.style.display = 'none';
-                    } catch (e) { alert('Gagal membuat akun: ' + e.message); }
+                    } catch (error) {
+                        console.error(error);
+                        alert('Gagal membuat akun: ' + (error.message || error.code || 'Kesalahan tidak diketahui'));
+                    }
                 });
 
                 menuButton('Hapus Akun Pengguna', async () => {
                     if (!requireQhseAdmin()) return;
-                    const nik = (prompt('Masukkan NIK akun yang akan dinonaktifkan:') || '').trim(); if (!nik) return;
-                    if (!confirm('Nonaktifkan akun dengan NIK ' + nik + '?')) return;
+                    const nik = (prompt('Masukkan NIK akun yang akan dinonaktifkan:') || '').trim();
+                    if (!nik) return;
                     try {
-                        const result = await qhseApi('deactivateUser', { nik });
-                        alert(result.message || 'Akun berhasil dinonaktifkan.');
+                        const found = await qhseDb.collection('users').where('nik', '==', nik).limit(1).get();
+                        if (found.empty) {
+                            alert('Akun dengan NIK tersebut tidak ditemukan.');
+                            return;
+                        }
+                        const userDoc = found.docs[0];
+                        if (userDoc.id === QHSE_AUTH_USER.uid) {
+                            alert('Admin tidak dapat menonaktifkan akunnya sendiri.');
+                            return;
+                        }
+                        if (!confirm('Nonaktifkan akun ' + (userDoc.data().nama || userDoc.data().email) + '?')) return;
+                        await userDoc.ref.update({
+                            active: false,
+                            disabledAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            disabledBy: QHSE_AUTH_USER.uid
+                        });
+                        alert('Akun dinonaktifkan. Akses data aplikasi akan ditolak oleh Security Rules.');
                         editMenu.style.display = 'none';
-                    } catch (e) { alert('Gagal menonaktifkan akun: ' + e.message); }
+                    } catch (error) {
+                        console.error(error);
+                        alert('Gagal menonaktifkan akun: ' + (error.message || error.code));
+                    }
                 });
 
                 const resetBtn = document.createElement('button');
@@ -1438,13 +1546,13 @@
                 });
                 const pdfBtn = document.createElement('button');
                 pdfBtn.type = 'button';
-                pdfBtn.textContent = 'SIMPAN PDF KE DRIVE';
-                pdfBtn.addEventListener('click', saveInspectionPdfToDrive);
+                pdfBtn.textContent = 'SIMPAN PDF';
+                pdfBtn.addEventListener('click', () => window.print());
                 const cloudSaveBtn = document.createElement('button');
                 cloudSaveBtn.type = 'button';
                 cloudSaveBtn.className = 'secondary';
                 cloudSaveBtn.textContent = 'SIMPAN KE DATABASE';
-                cloudSaveBtn.addEventListener('click', saveInspectionToGoogleSheets);
+                cloudSaveBtn.addEventListener('click', saveInspectionToFirestore);
 
                 const historyBtn = document.createElement('button');
                 historyBtn.type = 'button';
@@ -1462,8 +1570,6 @@
                     QHSE_AUTH_USER = null;
                     QHSE_USER_PROFILE = null;
                     QHSE_LOGIN_PROFILE = null;
-                    qhseCurrentInspectionId = null;
-                    qhseCurrentInspectionLocked = false;
                     qhseUpdateEditAccess();
                     document.body.classList.remove('logged-in');
                 });
@@ -1498,13 +1604,12 @@
 
                 const hint = document.createElement('small');
                 hint.style.cssText = 'flex-basis:100%;color:#475569;display:none';
-                hint.textContent = 'Mode edit aktif: geser kotak centang atau kotak hasil PASS/FAIL satu per satu. Posisi tersimpan otomatis.';
+                hint.textContent = 'Mode edit aktif: geser seluruh baris PASS/FAIL; klik tulisannya untuk mengubah teks. Posisi tersimpan otomatis.';
                 document.querySelector('.toolbar').appendChild(hint);
 
                 // Menu EDIT dibuat ringkas: hanya kontrol edit dan simpan permanen.
                 const modeBtn = menuButton('Edit: OFF', () => enableEditing(!editMode));
-                menuButton('Simpan Layout ke Server', async () => { await saveLayout(); editMenu.style.display='none'; });
-                menuButton('Unduh Layout HTML (Backup)', savePermanent);
+                menuButton('Simpan Permanen (Unduh HTML)', savePermanent);
                 function percent(n, total) {
                     return (n / total * 100) + '%';
                 }
@@ -1520,7 +1625,7 @@
                     modeBtn.style.color = on ? 'white' : '';
                     hint.style.display = on ? 'block' : 'none';
                     sheet.classList.toggle('editing', on);
-                    document.querySelectorAll('.field, .person, .sign, .resultbox').forEach(el => {
+                    document.querySelectorAll('.field, .person, .sign, .resultbox, .result-row').forEach(el => {
                         el.style.cursor = on ? 'move' : '';
                         if (el.classList.contains('resultbox')) {
                             el.style.pointerEvents = on ? 'auto' : '';
@@ -1528,8 +1633,11 @@
                         }
                         if (el.matches('input,textarea'))
                             el.readOnly = on;
-                    }
-                    );
+                    });
+                    document.querySelectorAll('.result-label').forEach(el => {
+                        el.contentEditable = on ? 'true' : 'false';
+                        el.spellcheck = false;
+                    });
                     svg.style.pointerEvents = on ? 'auto' : 'none';
                     svg.querySelectorAll('.hot').forEach(el => el.style.pointerEvents = 'all');
                 }
@@ -1550,43 +1658,57 @@
                         el.style.resize = 'none';
                     sheet.appendChild(el);
                 }
-                async function saveLayout() {
+                function saveLayout() {
                     const positions = {};
                     document.querySelectorAll('.field,.person,.sign').forEach(el => {
-                        if (!el.id) return;
-                        const r = el.getBoundingClientRect(), sh = sheet.getBoundingClientRect();
+                        if (!el.id)
+                            return;
+                        const r = el.getBoundingClientRect()
+                          , s = sheet.getBoundingClientRect();
                         positions[el.id] = {
+                            left: percent(r.left - s.left, s.width),
+                            top: percent(r.top - s.top, s.height),
+                            width: percent(r.width, s.width),
+                            height: percent(r.height, s.height)
+                        };
+                    }
+                    );
+                    const areaPositions = {};
+                    areas.forEach(a => areaPositions[a.id] = {
+                        x: a.x,
+                        y: a.y,
+                        w: a.w,
+                        h: a.h
+                    });
+                    const resultRows = {};
+                    document.querySelectorAll('.result-row').forEach(el => {
+                        const r = el.getBoundingClientRect(), sh = sheet.getBoundingClientRect();
+                        resultRows[el.id] = {
                             left: percent(r.left - sh.left, sh.width),
                             top: percent(r.top - sh.top, sh.height),
                             width: percent(r.width, sh.width),
                             height: percent(r.height, sh.height)
                         };
                     });
-                    const areaPositions = {};
-                    areas.forEach(a => areaPositions[a.id] = { x:a.x, y:a.y, w:a.w, h:a.h });
-                    const resultPositions = {};
-                    document.querySelectorAll('.resultbox').forEach(el => {
-                        const r=el.getBoundingClientRect(), sh=sheet.getBoundingClientRect();
-                        resultPositions[el.classList.contains('passbox')?'passbox':'failbox'] = {
-                            left:percent(r.left-sh.left,sh.width), top:percent(r.top-sh.top,sh.height)
-                        };
-                    });
-                    const layoutData = { positions, areaPositions, resultPositions, customFields, customAreas:areas.filter(a=>a.custom) };
+                    const resultTexts = {
+                        passLabel: document.getElementById('passLabel').textContent,
+                        failLabel: document.getElementById('failLabel').textContent
+                    };
+                    const layoutData = {
+                        positions,
+                        areaPositions,
+                        resultRows,
+                        resultTexts,
+                        customFields,
+                        customAreas: areas.filter(a => a.custom)
+                    };
                     localStorage.setItem(layoutKey, JSON.stringify(layoutData));
-                    hint.textContent = 'Menyimpan posisi bersama ke Google Sheets...';
-                    try {
-                        await qhseApi('saveLayout', { layout: layoutData });
-                        hint.textContent = 'Posisi berhasil disimpan ke database. Berlaku untuk semua browser dan perangkat.';
-                    } catch (err) {
-                        hint.textContent = 'Gagal menyimpan ke server: ' + (err.message || err);
-                        console.error('Gagal menyimpan layout bersama:', err);
-                        alert('Posisi tersimpan lokal, tetapi gagal disimpan ke server. Pastikan login Admin dan backend V5 sudah di-deploy. ' + err.message);
-                    }
+                    hint.textContent = 'Posisi tersimpan di browser ini. Untuk perangkat lain, unduh file HTML permanen dan unggah ulang ke hosting.';
                     return layoutData;
                 }
-                async function savePermanent() {
+                function savePermanent() {
                     if (!requireQhseAdmin()) return;
-                    const layoutData = await saveLayout();
+                    const layoutData = saveLayout();
                     const embedded = 'window.DAILY_XRAY_LAYOUT = ' + JSON.stringify(layoutData) + ';';
                     let fileHTML = document.documentElement.outerHTML;
                     const layoutAssignment = /window\.DAILY_XRAY_LAYOUT\s*=\s*[\s\S]*?;/;
@@ -1604,45 +1726,48 @@
                     link.click();
                     link.remove();
                     setTimeout(() => URL.revokeObjectURL(url), 1500);
-                    hint.textContent = 'Backup HTML berhasil dibuat. Layout utama tetap tersimpan di server untuk semua browser.';
+                    hint.textContent = 'File permanen berhasil dibuat. Gunakan file hasil unduhan untuk perangkat/browser lain.';
                     editMenu.style.display = 'none';
                 }
 
-                function applyLayoutData(saved) {
-                    if (!saved) return;
-                    customFields = saved.customFields || [];
-                    (saved.customAreas || []).forEach(a => {
-                        if (!areas.some(existing => existing.id === a.id)) areas.push(a);
-                    });
-                    customFields.forEach(makeTextField);
-                    Object.entries(saved.positions || {}).forEach(([id,pos]) => {
-                        const el=document.getElementById(id); if (el) Object.assign(el.style,pos);
-                    });
-                    Object.entries(saved.areaPositions || {}).forEach(([id,pos]) => {
-                        const a=areas.find(x=>x.id===id); if(a) Object.assign(a,pos);
-                    });
-                    Object.entries(saved.resultPositions || {}).forEach(([className,pos]) => {
-                        const el=document.querySelector('.'+className); if(el) Object.assign(el.style,pos);
-                    });
-                    render();
-                }
                 function loadLayout() {
                     try {
                         const saved = window.DAILY_XRAY_LAYOUT || JSON.parse(localStorage.getItem(layoutKey) || 'null');
-                        if (saved) applyLayoutData(saved);
-                    } catch (e) { console.warn('Layout lokal tidak dapat dimuat',e); }
-                }
-                window.QHSE_LOAD_SHARED_LAYOUT = async function() {
-                    const response = await qhseApi('getLayout');
-                    if (response.layout) {
-                        applyLayoutData(response.layout);
-                        localStorage.setItem(layoutKey, JSON.stringify(response.layout));
-                        hint.textContent = 'Layout bersama berhasil dimuat dari Google Sheets.';
+                        if (!saved)
+                            return;
+                        customFields = saved.customFields || [];
+                        (saved.customAreas || []).forEach(a => {
+                            if (!areas.some(existing => existing.id === a.id)) areas.push(a);
+                        });
+                        customFields.forEach(makeTextField);
+                        Object.entries(saved.positions || {}).forEach( ([id,pos]) => {
+                            const el = document.getElementById(id);
+                            if (el)
+                                Object.assign(el.style, pos);
+                        }
+                        );
+                        Object.entries(saved.areaPositions || {}).forEach( ([id,pos]) => {
+                            const a = areas.find(x => x.id === id);
+                            if (a)
+                                Object.assign(a, pos);
+                        }
+                        );
+                        Object.entries(saved.resultRows || {}).forEach(([id, pos]) => {
+                            const el = document.getElementById(id);
+                            if (el) Object.assign(el.style, pos);
+                        });
+                        if (saved.resultTexts) {
+                            if (saved.resultTexts.passLabel !== undefined)
+                                document.getElementById('passLabel').textContent = saved.resultTexts.passLabel;
+                            if (saved.resultTexts.failLabel !== undefined)
+                                document.getElementById('failLabel').textContent = saved.resultTexts.failLabel;
+                        }
+                    } catch (e) {
+                        console.warn('Layout tidak dapat dimuat', e);
                     }
-                    return response.layout || null;
-                };
+                }
                 sheet.addEventListener('click', e => {
-                    if (editMode && e.target.closest('rect.hot, .resultbox')) {
+                    if (editMode && e.target.closest('rect.hot, .resultbox, .result-row')) {
                         e.preventDefault();
                         e.stopImmediatePropagation();
                     }
@@ -1651,8 +1776,10 @@
                 sheet.addEventListener('pointerdown', e => {
                     if (!editMode)
                         return;
+                    if (e.target.closest('.result-label[contenteditable="true"]'))
+                        return;
                     const hot = e.target.closest('rect.hot');
-                    const domTarget = e.target.closest('.field, .person, .sign, .resultbox');
+                    const domTarget = e.target.closest('.field, .person, .sign, .result-row, .resultbox');
                     if (!hot && !domTarget)
                         return;
                     e.preventDefault();
@@ -1704,11 +1831,16 @@
                 function finishDrag() {
                     if (drag) {
                         drag = null;
-                        if (QHSE_USER_PROFILE && QHSE_USER_PROFILE.role === 'admin') saveLayout();
+                        saveLayout();
                     }
                 }
                 sheet.addEventListener('pointerup', finishDrag);
                 sheet.addEventListener('pointercancel', finishDrag);
+                document.querySelectorAll('.result-label').forEach(el => {
+                    el.addEventListener('blur', () => {
+                        if (editMode) saveLayout();
+                    });
+                });
                 loadLayout();
                 render();
                 enableEditing(false);
